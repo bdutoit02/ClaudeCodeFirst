@@ -1,0 +1,156 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Bouncing Ball</title>
+  <style>
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+    }
+
+    body {
+      background: #111;
+      overflow: hidden;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      height: 100vh;
+    }
+
+    canvas {
+      display: block;
+    }
+  </style>
+</head>
+<body>
+  <canvas id="canvas"></canvas>
+
+  <script>
+    const canvas = document.getElementById('canvas');
+    const ctx = canvas.getContext('2d');
+
+    canvas.width = window.innerWidth;
+    canvas.height = window.innerHeight;
+
+    const colors = [
+      '#FF6B6B', '#FF9F43', '#FECA57', '#48DBFB',
+      '#1DD1A1', '#A29BFE', '#FD79A8', '#E17055',
+      '#74B9FF', '#55EFC4'
+    ];
+
+    const ball = {
+      x: canvas.width / 2,
+      y: canvas.height / 2,
+      radius: 30,
+      dx: 5,
+      dy: 4,
+      color: colors[0],
+      colorIndex: 0,
+      trail: []
+    };
+
+    function pickNewColor() {
+      let newIndex;
+      do {
+        newIndex = Math.floor(Math.random() * colors.length);
+      } while (newIndex === ball.colorIndex);
+      ball.colorIndex = newIndex;
+      ball.color = colors[newIndex];
+    }
+
+    function drawBall() {
+      // Draw trail
+      ball.trail.forEach((pos, i) => {
+        const alpha = (i / ball.trail.length) * 0.3;
+        const radius = ball.radius * (i / ball.trail.length);
+        ctx.beginPath();
+        ctx.arc(pos.x, pos.y, radius, 0, Math.PI * 2);
+        ctx.fillStyle = ball.color + Math.floor(alpha * 255).toString(16).padStart(2, '0');
+        ctx.fill();
+      });
+
+      // Draw glow
+      const gradient = ctx.createRadialGradient(
+        ball.x, ball.y, 0,
+        ball.x, ball.y, ball.radius * 2
+      );
+      gradient.addColorStop(0, ball.color + 'AA');
+      gradient.addColorStop(1, ball.color + '00');
+      ctx.beginPath();
+      ctx.arc(ball.x, ball.y, ball.radius * 2, 0, Math.PI * 2);
+      ctx.fillStyle = gradient;
+      ctx.fill();
+
+      // Draw ball
+      ctx.beginPath();
+      ctx.arc(ball.x, ball.y, ball.radius, 0, Math.PI * 2);
+      ctx.fillStyle = ball.color;
+      ctx.fill();
+
+      // Highlight
+      ctx.beginPath();
+      ctx.arc(ball.x - ball.radius * 0.3, ball.y - ball.radius * 0.3, ball.radius * 0.25, 0, Math.PI * 2);
+      ctx.fillStyle = 'rgba(255, 255, 255, 0.5)';
+      ctx.fill();
+    }
+
+    function update() {
+      // Update trail
+      ball.trail.push({ x: ball.x, y: ball.y });
+      if (ball.trail.length > 12) {
+        ball.trail.shift();
+      }
+
+      ball.x += ball.dx;
+      ball.y += ball.dy;
+
+      let bounced = false;
+
+      if (ball.x + ball.radius >= canvas.width) {
+        ball.x = canvas.width - ball.radius;
+        ball.dx *= -1;
+        bounced = true;
+      } else if (ball.x - ball.radius <= 0) {
+        ball.x = ball.radius;
+        ball.dx *= -1;
+        bounced = true;
+      }
+
+      if (ball.y + ball.radius >= canvas.height) {
+        ball.y = canvas.height - ball.radius;
+        ball.dy *= -1;
+        bounced = true;
+      } else if (ball.y - ball.radius <= 0) {
+        ball.y = ball.radius;
+        ball.dy *= -1;
+        bounced = true;
+      }
+
+      if (bounced) {
+        pickNewColor();
+        ball.trail = [];
+      }
+    }
+
+    function animate() {
+      ctx.fillStyle = 'rgba(17, 17, 17, 0.25)';
+      ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+      update();
+      drawBall();
+
+      requestAnimationFrame(animate);
+    }
+
+    window.addEventListener('resize', () => {
+      canvas.width = window.innerWidth;
+      canvas.height = window.innerHeight;
+    });
+
+    animate();
+  </script>
+</body>
+</html>
